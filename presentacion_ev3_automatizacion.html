@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Automatización Inbound · EV3 · Cumplo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cumplo-green: #00C389;
+    --cumplo-green-deep: #00A574;
+    --cumplo-green-dark: #054D38;
+    --cumplo-green-ultradark: #022A1F;
+    --cumplo-green-light: #E5FAF1;
+    --cumplo-mint: #B8F0D9;
+    --cumplo-yellow: #FFC700;
+    --cumplo-yellow-deep: #E0AC00;
+    --cumplo-coral: #FF7559;
+    --cumplo-graphite: #1A1A1A;
+    --cumplo-ink: #2B2D33;
+    --cumplo-text: #404249;
+    --cumplo-muted: #6B7280;
+    --cumplo-line: #D7DCE5;
+    --cumplo-line-soft: #E7E9EE;
+    --cumplo-bg: #F2F5F9;
+    --cumplo-bg-deep: #E5E9F0;
+    --cumplo-white: #FFFFFF;
+
+    --shadow-sm: 0 1px 2px rgba(5, 77, 56, 0.05), 0 1px 4px rgba(5, 77, 56, 0.04);
+    --shadow-md: 0 8px 22px rgba(5, 77, 56, 0.08), 0 2px 6px rgba(5, 77, 56, 0.05);
+    --shadow-lg: 0 24px 56px rgba(5, 77, 56, 0.12), 0 8px 20px rgba(5, 77, 56, 0.06);
+    --shadow-green: 0 16px 40px rgba(0, 195, 137, 0.24);
+
+    --radius-sm: 8px;
+    --radius-md: 14px;
+    --radius-lg: 22px;
+    --radius-xl: 32px;
+
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--cumplo-bg);
+    color: var(--cumplo-ink);
+    overflow: hidden;
+    height: 100vh;
+    line-height: 1.5;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--cumplo-line); border-radius: 100px; }
+
+  .progress-bar {
+    position: fixed; top: 0; left: 0;
+    height: 3px; width: 0%;
+    background: linear-gradient(90deg, var(--cumplo-green), var(--cumplo-yellow));
+    z-index: 1000;
+    transition: width 0.5s var(--ease-out);
+    box-shadow: 0 0 16px rgba(0, 195, 137, 0.6);
+  }
+
+  .nav-controls {
+    position: fixed; bottom: 28px; right: 28px; z-index: 999;
+    display: flex; gap: 10px; align-items: center;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid var(--cumplo-line);
+    border-radius: 100px; padding: 8px 14px;
+    box-shadow: var(--shadow-md);
+  }
+  .nav-btn {
+    width: 36px; height: 36px; border: none; cursor: pointer;
+    background: var(--cumplo-graphite); color: white;
+    border-radius: 50%; font-size: 16px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.25s var(--ease-out);
+  }
+  .nav-btn:hover { background: var(--cumplo-green); transform: scale(1.08); }
+  .nav-btn:active { transform: scale(0.95); }
+  .nav-indicator {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px; font-weight: 500;
+    color: var(--cumplo-ink); padding: 0 8px;
+    letter-spacing: 0.05em;
+  }
+  .nav-indicator .current { color: var(--cumplo-green); font-weight: 700; }
+
+  .deck { width: 100vw; height: 100vh; position: relative; overflow: hidden; }
+  .slide {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    padding: 56px 80px;
+    overflow: hidden; opacity: 0; pointer-events: none;
+    transition: opacity 0.6s var(--ease-out);
+  }
+  .slide.active { opacity: 1; pointer-events: auto; z-index: 2; }
+
+  .brand-mark {
+    position: absolute; top: 32px; left: 80px; z-index: 5;
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 700; font-size: 16px;
+    color: var(--cumplo-graphite); letter-spacing: -0.02em;
+  }
+  .brand-mark .dot {
+    width: 10px; height: 10px;
+    background: var(--cumplo-green); border-radius: 50%;
+    box-shadow: 0 0 0 4px rgba(0, 195, 137, 0.18);
+  }
+  .brand-mark .empresa-b {
+    background: var(--cumplo-graphite); color: white;
+    border-radius: 4px; padding: 2px 6px;
+    font-size: 10px; font-weight: 800;
+    margin-left: 6px; letter-spacing: 0.05em;
+  }
+
+  .slide-tag {
+    position: absolute; top: 36px; right: 80px; z-index: 5;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--cumplo-muted);
+    letter-spacing: 0.15em; text-transform: uppercase; font-weight: 500;
+  }
+  .slide-tag .num { color: var(--cumplo-green); font-weight: 700; }
+
+  h1 { font-size: 4em; font-weight: 800; color: var(--cumplo-graphite); line-height: 1.05; letter-spacing: -0.035em; }
+  h2 { font-size: 2.4em; font-weight: 800; color: var(--cumplo-graphite); line-height: 1.1; letter-spacing: -0.03em; margin-bottom: 22px; }
+  h3 { font-size: 1.3em; font-weight: 700; color: var(--cumplo-graphite); line-height: 1.25; letter-spacing: -0.015em; }
+  p { font-size: 1em; color: var(--cumplo-text); line-height: 1.6; }
+
+  .label-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--cumplo-green-light);
+    color: var(--cumplo-green-deep);
+    padding: 6px 14px; border-radius: 100px;
+    font-size: 12px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.08em;
+  }
+  .label-tag::before { content: ''; width: 6px; height: 6px; background: var(--cumplo-green); border-radius: 50%; }
+
+  /* ============ SLIDE 1 · PORTADA ============ */
+  .slide-cover {
+    background: linear-gradient(135deg, var(--cumplo-green-ultradark) 0%, var(--cumplo-green-dark) 60%, var(--cumplo-green-deep) 100%);
+    color: white;
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 80px 100px;
+  }
+  .slide-cover::before {
+    content: ''; position: absolute;
+    top: -200px; right: -200px;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(0, 195, 137, 0.4) 0%, transparent 70%);
+    border-radius: 50%; pointer-events: none;
+  }
+  .slide-cover::after {
+    content: ''; position: absolute;
+    bottom: -300px; left: -100px;
+    width: 800px; height: 800px;
+    background: radial-gradient(circle, rgba(255, 199, 0, 0.10) 0%, transparent 70%);
+    border-radius: 50%; pointer-events: none;
+  }
+  .cover-overline {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px; letter-spacing: 0.25em;
+    color: var(--cumplo-mint); opacity: 0.85;
+    margin-bottom: 24px; text-transform: uppercase;
+  }
+  .slide-cover h1 {
+    color: white; font-size: 4.6em; font-weight: 800;
+    letter-spacing: -0.045em; line-height: 1.04;
+    max-width: 1000px; margin-bottom: 26px;
+  }
+  .slide-cover h1 .accent { color: var(--cumplo-green); }
+  .slide-cover .subtitle {
+    font-size: 1.2em; font-weight: 400;
+    color: rgba(255, 255, 255, 0.72);
+    max-width: 760px; line-height: 1.5; margin-bottom: 42px;
+  }
+  .cover-flow {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 40px; flex-wrap: wrap;
+  }
+  .cover-flow .chip {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: white; font-weight: 600; font-size: 14px;
+    padding: 9px 16px; border-radius: 100px;
+    backdrop-filter: blur(8px);
+  }
+  .cover-flow .chip.accent { background: var(--cumplo-green); border-color: var(--cumplo-green); color: var(--cumplo-green-ultradark); font-weight: 700; }
+  .cover-flow .arr { color: var(--cumplo-yellow); font-size: 18px; font-weight: 700; }
+  .cover-stats {
+    display: flex; gap: 56px;
+    padding-top: 30px;
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+    max-width: 920px;
+  }
+  .cover-stat .v {
+    font-size: 2em; font-weight: 800;
+    color: var(--cumplo-green);
+    letter-spacing: -0.03em; line-height: 1;
+  }
+  .cover-stat .l {
+    font-size: 11px; color: rgba(255, 255, 255, 0.55);
+    letter-spacing: 0.1em; text-transform: uppercase;
+    margin-top: 8px; font-weight: 500;
+  }
+  .cover-meta {
+    position: absolute; bottom: 50px; right: 100px;
+    text-align: right;
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 12px; line-height: 1.7;
+  }
+  .cover-meta strong { color: white; font-weight: 600; }
+  .cover-brand {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 800; font-size: 17px; color: white;
+    margin-bottom: 30px; letter-spacing: -0.02em;
+  }
+  .cover-brand .dot { width: 11px; height: 11px; background: var(--cumplo-green); border-radius: 50%; box-shadow: 0 0 0 4px rgba(0,195,137,0.25); }
+  .cover-brand .empresa-b { background: var(--cumplo-green); color: var(--cumplo-green-ultradark); border-radius: 4px; padding: 2px 7px; font-size: 10px; font-weight: 800; letter-spacing: 0.05em; }
+
+  /* ============ SLIDE 2 · EL GAP ============ */
+  .slide-shaded { background: linear-gradient(180deg, var(--cumplo-bg) 0%, var(--cumplo-bg-deep) 100%); }
+  .gap-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 30px; align-items: stretch; }
+  .stat-table {
+    background: white; border-radius: var(--radius-lg);
+    border: 1px solid var(--cumplo-line); overflow: hidden;
+    box-shadow: var(--shadow-md); align-self: start;
+  }
+  .stat-table h4 {
+    padding: 18px 24px;
+    background: linear-gradient(90deg, var(--cumplo-green-deep), var(--cumplo-green));
+    color: white; font-size: 13px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.1em;
+  }
+  .stat-table .row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 15px 24px; border-bottom: 1px solid var(--cumplo-line-soft);
+    font-size: 15px;
+  }
+  .stat-table .row:last-child { border-bottom: none; }
+  .stat-table .row .label { color: var(--cumplo-text); }
+  .stat-table .row .value {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700; color: var(--cumplo-graphite); font-size: 16px;
+  }
+  .stat-table .row.highlight { background: linear-gradient(90deg, var(--cumplo-green-light), rgba(229, 250, 241, 0.4)); }
+  .stat-table .row.highlight .value { color: var(--cumplo-green-deep); font-size: 20px; }
+
+  .gap-card {
+    background: linear-gradient(135deg, var(--cumplo-graphite), var(--cumplo-ink));
+    color: white; border-radius: var(--radius-lg);
+    padding: 34px; position: relative; overflow: hidden;
+    box-shadow: var(--shadow-md);
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .gap-card::before {
+    content: '171'; position: absolute;
+    top: -40px; right: -10px;
+    font-size: 230px; font-weight: 800;
+    color: rgba(255, 199, 0, 0.10);
+    letter-spacing: -0.05em; line-height: 1; pointer-events: none;
+  }
+  .gap-card h3 {
+    color: var(--cumplo-yellow); font-size: 1em; margin-bottom: 16px;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    position: relative; font-weight: 700;
+  }
+  .gap-card .big { font-size: 3em; font-weight: 800; color: white; letter-spacing: -0.04em; line-height: 1; margin-bottom: 14px; position: relative; }
+  .gap-card .desc { color: rgba(255, 255, 255, 0.78); font-size: 14.5px; margin-bottom: 8px; position: relative; line-height: 1.6; }
+  .gap-card .desc strong { color: var(--cumplo-mint); }
+
+  .hyp-banner {
+    grid-column: 1 / -1;
+    background: linear-gradient(135deg, var(--cumplo-green), var(--cumplo-green-deep));
+    color: white; padding: 22px 28px; border-radius: var(--radius-lg);
+    display: flex; align-items: center; gap: 20px; box-shadow: var(--shadow-green);
+  }
+  .hyp-banner .icon {
+    width: 46px; height: 46px; background: rgba(255, 255, 255, 0.18);
+    border-radius: 12px; display: flex; align-items: center; justify-content: center;
+    font-size: 22px; flex-shrink: 0;
+  }
+  .hyp-banner .text { font-size: 15px; line-height: 1.5; color: white; }
+  .hyp-banner strong { color: var(--cumplo-yellow); font-weight: 700; }
+
+  /* ============ SLIDE 3 · TESIS + FLUJO ============ */
+  .tesis-lead { max-width: 880px; margin-top: 10px; }
+  .tesis-lead p { font-size: 1.15em; color: var(--cumplo-text); }
+  .tesis-lead p strong { color: var(--cumplo-graphite); }
+
+  .flow-diagram {
+    display: flex; align-items: flex-start; justify-content: center;
+    gap: 0; width: 100%; margin: 48px 0 36px;
+  }
+  .flow-node { display: flex; flex-direction: column; align-items: center; gap: 12px; flex: 0 0 auto; width: 150px; }
+  .flow-node__icon {
+    width: 78px; height: 78px; border-radius: var(--radius-lg);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 22px; color: white;
+    box-shadow: 0 12px 28px rgba(0,0,0,0.14); position: relative;
+    transition: transform 0.25s var(--ease-spring);
+  }
+  .flow-node:hover .flow-node__icon { transform: translateY(-4px) scale(1.05); }
+  .flow-node--ig .flow-node__icon { background: linear-gradient(135deg, #833ab4, #fd1d1d 55%, #fcb045); }
+  .flow-node--mc .flow-node__icon { background: linear-gradient(135deg, #2b6fff, #00a3ff); }
+  .flow-node--zp .flow-node__icon { background: linear-gradient(135deg, #ff5a2c, #ff4a00); }
+  .flow-node--bv .flow-node__icon { background: linear-gradient(135deg, var(--cumplo-green), var(--cumplo-green-deep)); }
+  .flow-node__label { font-size: 14px; font-weight: 700; color: var(--cumplo-graphite); text-align: center; }
+  .flow-node__sub { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--cumplo-muted); text-align: center; margin-top: -6px; max-width: 140px; line-height: 1.3; }
+  .flow-connector {
+    flex: 1; height: 3px; max-width: 90px; margin-top: 37px; position: relative; border-radius: 4px;
+    background: linear-gradient(90deg, transparent, var(--cumplo-green) 40%, var(--cumplo-yellow) 60%, transparent);
+    background-size: 220% auto; animation: flow-pulse 2.4s linear infinite;
+  }
+  .flow-connector::after {
+    content: ''; position: absolute; right: 0; top: 50%; transform: translateY(-50%);
+    border: 6px solid transparent; border-left: 9px solid var(--cumplo-yellow-deep);
+  }
+  @keyframes flow-pulse { 0% { background-position: 220% center; } 100% { background-position: 0% center; } }
+  @media (prefers-reduced-motion: reduce) { .flow-connector { animation: none; background: linear-gradient(90deg, var(--cumplo-green), var(--cumplo-yellow)); } }
+
+  .value-chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .value-chip {
+    background: white; border: 1px solid var(--cumplo-line); border-radius: var(--radius-md);
+    padding: 20px 22px; box-shadow: var(--shadow-sm); border-top: 4px solid var(--cumplo-green);
+  }
+  .value-chip:nth-child(2) { border-top-color: var(--cumplo-yellow); }
+  .value-chip:nth-child(3) { border-top-color: var(--cumplo-coral); }
+  .value-chip h4 { font-size: 14px; font-weight: 700; color: var(--cumplo-graphite); margin-bottom: 6px; }
+  .value-chip p { font-size: 12.5px; color: var(--cumplo-muted); line-height: 1.5; }
+
+  /* ============ SLIDES DE PASO ============ */
+  .slide-step { padding: 84px 64px 60px; display: flex; flex-direction: column; background: linear-gradient(180deg, var(--cumplo-bg) 0%, var(--cumplo-bg-deep) 100%); }
+  .step-top { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
+  .step-eyebrow {
+    font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700;
+    letter-spacing: 0.14em; text-transform: uppercase; color: white;
+    background: var(--cumplo-green-dark); padding: 6px 12px; border-radius: 8px;
+  }
+  .step-tool {
+    font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--cumplo-green-deep); background: var(--cumplo-green-light);
+    padding: 6px 12px; border-radius: 100px;
+  }
+  .step-title { font-size: 2.05em; font-weight: 800; color: var(--cumplo-graphite); letter-spacing: -0.03em; line-height: 1.08; margin-bottom: 22px; max-width: 1100px; }
+  .step-grid { flex: 1; display: grid; grid-template-columns: 1.18fr 0.82fr; gap: 40px; align-items: center; min-height: 0; }
+  .step-grid.wide { grid-template-columns: 1.4fr 0.6fr; }
+
+  /* Marco "browser" para screenshots */
+  .shot-frame {
+    position: relative; border-radius: var(--radius-md); overflow: hidden; background: #fff;
+    box-shadow: 0 0 0 1px rgba(0,195,137,0.12), 0 4px 16px rgba(0,195,137,0.08), 0 24px 60px rgba(26,26,26,0.18);
+    max-height: calc(100vh - 240px);
+  }
+  .shot-frame__bar {
+    height: 34px; background: #f2f3f5; border-bottom: 1px solid rgba(0,0,0,0.06);
+    display: flex; align-items: center; gap: 7px; padding: 0 14px;
+  }
+  .shot-frame__bar i { width: 11px; height: 11px; border-radius: 50%; display: block; }
+  .shot-frame__bar i:nth-child(1) { background: #ff5f57; }
+  .shot-frame__bar i:nth-child(2) { background: #febc2e; }
+  .shot-frame__bar i:nth-child(3) { background: #28c840; }
+  .shot-frame__bar span { margin-left: 10px; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--cumplo-muted); letter-spacing: 0.04em; }
+  .shot-frame img { display: block; width: 100%; height: auto; object-fit: contain; object-position: top center; max-height: calc(100vh - 290px); background: #fff; }
+
+  .step-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .step-bullets { list-style: none; display: flex; flex-direction: column; gap: 13px; }
+  .step-bullets li { position: relative; padding-left: 28px; font-size: 15.5px; color: var(--cumplo-text); line-height: 1.5; }
+  .step-bullets li::before {
+    content: ''; position: absolute; left: 0; top: 7px;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: var(--cumplo-green-light);
+    box-shadow: inset 0 0 0 4px var(--cumplo-green);
+  }
+  .step-bullets li strong { color: var(--cumplo-graphite); font-weight: 700; }
+  .step-result {
+    background: linear-gradient(135deg, rgba(0,195,137,0.10), rgba(0,195,137,0.03));
+    border-left: 4px solid var(--cumplo-green); border-radius: 0 var(--radius-md) var(--radius-md) 0;
+    padding: 16px 18px;
+  }
+  .step-result .lbl { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--cumplo-green-deep); display: block; margin-bottom: 5px; }
+  .step-result .txt { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--cumplo-ink); line-height: 1.5; }
+  .step-result.amber { background: linear-gradient(135deg, rgba(255,199,0,0.14), rgba(255,199,0,0.03)); border-left-color: var(--cumplo-yellow); }
+  .step-result.amber .lbl { color: var(--cumplo-yellow-deep); }
+
+  /* Post real de Cumplo (paso 1) */
+  .post-frame { height: 100%; display: flex; align-items: center; justify-content: center; }
+  .post-frame img {
+    max-height: calc(100vh - 230px); width: auto; max-width: 100%;
+    border-radius: 20px; border: 1px solid var(--cumplo-line);
+    box-shadow: 0 0 0 1px rgba(0,195,137,0.10), 0 24px 60px rgba(26,26,26,0.22);
+  }
+
+  /* Mockup Instagram (paso 1, fallback hasta subir el real) */
+  .ig-mock {
+    width: 340px; margin: 0 auto; background: white; border-radius: 18px;
+    border: 1px solid var(--cumplo-line); overflow: hidden; box-shadow: var(--shadow-lg);
+  }
+  .ig-mock__head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--cumplo-line-soft); }
+  .ig-mock__ava { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, var(--cumplo-green), var(--cumplo-green-deep)); display: flex; align-items: center; justify-content: center; color: white; font-weight: 800; font-size: 14px; }
+  .ig-mock__name { font-size: 13px; font-weight: 700; color: var(--cumplo-graphite); }
+  .ig-mock__name small { display: block; font-weight: 500; color: var(--cumplo-muted); font-size: 11px; }
+  .ig-mock__img {
+    height: 240px; background: linear-gradient(140deg, var(--cumplo-green-dark), var(--cumplo-green-deep));
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: white; text-align: center; padding: 20px; position: relative;
+  }
+  .ig-mock__img .k { font-size: 2.1em; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+  .ig-mock__img .k em { color: var(--cumplo-yellow); font-style: normal; }
+  .ig-mock__img .s { font-size: 12.5px; opacity: 0.85; max-width: 230px; line-height: 1.4; }
+  .ig-mock__img .ph { position: absolute; bottom: 10px; font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 0.1em; opacity: 0.5; text-transform: uppercase; }
+  .ig-mock__cap { padding: 12px 14px; font-size: 12.5px; color: var(--cumplo-text); line-height: 1.5; }
+  .ig-mock__cap b { color: var(--cumplo-graphite); }
+  .ig-mock__comment { display: flex; align-items: center; gap: 8px; padding: 10px 14px 14px; border-top: 1px solid var(--cumplo-line-soft); }
+  .ig-mock__comment .cava { width: 24px; height: 24px; border-radius: 50%; background: var(--cumplo-bg-deep); flex-shrink: 0; }
+  .ig-mock__comment .bub { background: var(--cumplo-green-light); color: var(--cumplo-green-deep); font-weight: 700; font-size: 12.5px; padding: 7px 12px; border-radius: 12px; }
+
+  /* ============ SLIDE FINAL ============ */
+  .slide-close {
+    background: linear-gradient(135deg, var(--cumplo-green-ultradark) 0%, var(--cumplo-green-dark) 65%, var(--cumplo-green-deep) 100%);
+    color: white; display: flex; flex-direction: column; justify-content: center; padding: 80px 100px;
+  }
+  .slide-close::before { content: ''; position: absolute; bottom: -250px; right: -120px; width: 700px; height: 700px; background: radial-gradient(circle, rgba(0,195,137,0.30) 0%, transparent 70%); border-radius: 50%; pointer-events: none; }
+  .slide-close .cover-overline { color: var(--cumplo-mint); }
+  .slide-close h2 { color: white; font-size: 3.1em; max-width: 920px; margin-bottom: 30px; }
+  .slide-close h2 .accent { color: var(--cumplo-green); }
+  .close-flywheel { display: flex; gap: 14px; align-items: stretch; margin-bottom: 36px; flex-wrap: wrap; }
+  .fw-step {
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14);
+    border-radius: var(--radius-md); padding: 18px 22px; flex: 1; min-width: 180px; backdrop-filter: blur(8px);
+  }
+  .fw-step .n { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--cumplo-yellow); font-weight: 700; letter-spacing: 0.1em; }
+  .fw-step h4 { font-size: 17px; font-weight: 700; color: white; margin: 8px 0 6px; }
+  .fw-step p { font-size: 12.5px; color: rgba(255,255,255,0.7); line-height: 1.45; }
+  .fw-step.next { background: rgba(255,199,0,0.12); border-color: rgba(255,199,0,0.4); }
+  .fw-step.next .n { color: var(--cumplo-yellow); }
+  .close-line {
+    font-family: 'JetBrains Mono', monospace; font-size: 14px; color: var(--cumplo-mint);
+    letter-spacing: 0.04em; padding-top: 26px; border-top: 1px solid rgba(255,255,255,0.15);
+  }
+  .close-line strong { color: white; }
+
+  /* Animaciones */
+  .fade-up, .scale-in { will-change: transform, opacity; }
+</style>
+</head>
+<body>
+
+<div class="progress-bar" id="progressBar"></div>
+
+<div class="deck">
+
+  <!-- ============ 1 · PORTADA ============ -->
+  <section class="slide slide-cover active">
+    <div class="cover-brand fade-up"><span class="dot"></span> CUMPLO <span class="empresa-b">EMPRESA B</span></div>
+    <div class="cover-overline fade-up">EV3 · Inbound Marketing III · MKA1215</div>
+    <h1 class="fade-up">Cuando un comentario<br>se convierte en un <span class="accent">lead</span>.</h1>
+    <p class="subtitle fade-up">Automatización inbound de captura de correos para Cumplo: un lead magnet que trabaja solo, desde un comentario en Instagram hasta el CRM — sin intervención humana.</p>
+    <div class="cover-flow fade-up">
+      <span class="chip">Instagram</span><span class="arr">→</span>
+      <span class="chip">ManyChat</span><span class="arr">→</span>
+      <span class="chip">Zapier</span><span class="arr">→</span>
+      <span class="chip accent">Brevo · CRM</span>
+    </div>
+    <div class="cover-stats fade-up">
+      <div class="cover-stat"><div class="v">1 comentario</div><div class="l">dispara todo el flujo</div></div>
+      <div class="cover-stat"><div class="v">0 humanos</div><div class="l">en el proceso de captura</div></div>
+      <div class="cover-stat"><div class="v">100% medible</div><div class="l">dato listo para email mkt</div></div>
+    </div>
+    <div class="cover-meta fade-up">Continuidad de campaña<br><strong>EV1 captación · EV2 webinar · EV3 automatización</strong></div>
+  </section>
+
+  <!-- ============ 2 · EL GAP ============ -->
+  <section class="slide slide-shaded">
+    <div class="brand-mark"><span class="dot"></span> CUMPLO <span class="empresa-b">EMPRESA B</span></div>
+    <div class="slide-tag"><span class="num">02</span> / EL PUNTO DE PARTIDA</div>
+    <h2 class="fade-up" style="margin-top:48px;">171 personas dijeron que sí,<br>pero nunca avanzaron.</h2>
+    <div class="gap-layout">
+      <div class="stat-table fade-up">
+        <h4>De dónde venimos · resultados EV1</h4>
+        <div class="row"><span class="label">Leads captados (Meta Ads)</span><span class="value">1.142</span></div>
+        <div class="row"><span class="label">Registros completados</span><span class="value">241</span></div>
+        <div class="row highlight"><span class="label">Hicieron su 1ª inversión</span><span class="value">70</span></div>
+        <div class="row"><span class="label">Capital movilizado</span><span class="value">$20,7M</span></div>
+      </div>
+      <div class="gap-card fade-up">
+        <h3>El gap latente</h3>
+        <div class="big">171 leads</div>
+        <p class="desc">Dejaron sus datos, mostraron interés… y se quedaron a mitad de camino. <strong>Tienen el interés, les falta el empujón.</strong></p>
+        <p class="desc">El problema no es atraer — es <strong>capturar y nutrir de forma constante y barata</strong>, sin depender de una pauta cara cada vez.</p>
+      </div>
+      <div class="hyp-banner fade-up">
+        <div class="icon">💡</div>
+        <div class="text">La hipótesis EV3: un <strong>lead magnet automatizado</strong> en Instagram captura correos 24/7 a costo casi cero, y alimenta una base propia para <strong>email marketing</strong> — el canal inbound que sí controlamos.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 3 · TESIS + FLUJO ============ -->
+  <section class="slide slide-shaded">
+    <div class="brand-mark"><span class="dot"></span> CUMPLO <span class="empresa-b">EMPRESA B</span></div>
+    <div class="slide-tag"><span class="num">03</span> / LA ESTRATEGIA</div>
+    <h2 class="fade-up" style="margin-top:48px;">No más anuncios.<br>Un activo que captura solo.</h2>
+    <div class="tesis-lead fade-up">
+      <p>En vez de pagar por cada clic, ofrecemos una <strong>guía práctica gratuita</strong> a cambio de un correo. El interesado levanta la mano (comenta), el sistema lo atiende, captura su dato y lo deja segmentado en el CRM. Esto es <strong>inbound puro</strong>: el contenido atrae, el correo se gana con permiso.</p>
+    </div>
+    <div class="flow-diagram fade-up">
+      <div class="flow-node flow-node--ig"><div class="flow-node__icon">IG</div><span class="flow-node__label">Instagram</span><span class="flow-node__sub">gráfica + comentario</span></div>
+      <div class="flow-connector"></div>
+      <div class="flow-node flow-node--mc"><div class="flow-node__icon">MC</div><span class="flow-node__label">ManyChat</span><span class="flow-node__sub">DM + captura email</span></div>
+      <div class="flow-connector"></div>
+      <div class="flow-node flow-node--zp"><div class="flow-node__icon">Z</div><span class="flow-node__label">Zapier</span><span class="flow-node__sub">trigger + sync</span></div>
+      <div class="flow-connector"></div>
+      <div class="flow-node flow-node--bv"><div class="flow-node__icon">Be</div><span class="flow-node__label">Brevo · CRM</span><span class="flow-node__sub">contacto segmentado</span></div>
+    </div>
+    <div class="value-chips fade-up">
+      <div class="value-chip"><h4>Costo marginal ~$0</h4><p>Una vez armado, cada lead nuevo entra sin gasto de pauta adicional.</p></div>
+      <div class="value-chip"><h4>Dato propio y con permiso</h4><p>El correo es un activo que controlamos — base para email marketing recurrente.</p></div>
+      <div class="value-chip"><h4>Escalable y medible</h4><p>El mismo flujo sirve para 10 o 10.000 comentarios, y todo queda trazado.</p></div>
+    </div>
+  </section>
+
+  <!-- ============ 4 · PASO 1 · INSTAGRAM ============ -->
+  <section class="slide slide-step">
+    <div class="brand-mark"><span class="dot"></span> CUMPLO <span class="empresa-b">EMPRESA B</span></div>
+    <div class="slide-tag"><span class="num">04</span> / PASO 1 DE 5</div>
+    <div class="step-top fade-up"><span class="step-eyebrow">PASO 01</span><span class="step-tool">Instagram</span></div>
+    <h3 class="step-title fade-up">El gancho: un comentario dispara todo.</h3>
+    <div class="step-grid">
+      <div class="post-frame fade-up">
+        <img src="cumplo-post.jpeg" alt="Post de Cumplo en Instagram: guía gratuita para invertir, comenta GUÍA y la reciben por Instagram">
+      </div>
+      <div class="step-side fade-up">
+        <ul class="step-bullets">
+          <li>Una <strong>gráfica de Cumplo</strong> ofrece una guía gratuita e invita a comentar una palabra clave.</li>
+          <li>La palabra <strong>“GUÍA”</strong> es el disparador que ManyChat detecta en el comentario.</li>
+          <li>Sin formularios ni links: la acción ocurre <strong>dentro de Instagram</strong>, donde ya está el usuario.</li>
+        </ul>
+        <div class="step-result">
+          <span class="lbl">Por qué funciona</span>
+          <span class="txt">Bajísima fricción: comentar es más fácil que llenar un form. El interesado se auto-identifica y levanta la mano.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 5 · PASO 2 · MANYCHAT DM ============ -->
+  <section class="slide slide-step">
+    <div class="brand-mark"><span class="dot"></span> CUMPLO <span class="empresa-b">EMPRESA B</span></div>
+    <div class="slide-tag"><span class="num">05</span> / PASO 2 DE 5</div>
+    <div class="step-top fade-up"><span class="step-eyebrow">PASO 02</span><span class="step-tool">ManyChat</span></div>
+    <h3 class="step-title fade-up">En segundos, la conversación arranca sola.</h3>
+    <div class="step-grid wide">
+      <div class="shot-frame fade-up">
+        <div class="shot-frame__bar"><i></i><i></i><i></i><span>ManyChat · Automatización CUMPLO · LIVE</span></div>
+        <img src="manychat-1.png" alt="Flujo completo de ManyChat: comentario detectado, DM de saludo con botón, captura de correo, etiqueta y confirmación">
+      </div>
+      <div class="step-side fade-up">
+        <ul class="step-bullets">
+          <li>Al detectar el comentario, ManyChat envía un <strong>DM automático</strong> de saludo.</li>
+          <li>Un botón <strong>“Quiero la guía”</strong> confirma la intención antes de pedir el dato.</li>
+          <li>Todo el flujo quedó <strong>publicado en vivo</strong> sobre la cuenta de Instagram.</li>
+        </ul>
+        <div class="step-result">
+          <span class="lbl">Resultado</span>
+          <span class="txt">El lead pasa de comentario público a conversación privada 1:1, listo para entregar su correo.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 6 · PASO 3 · CAPTURA CORREO ============ -->
+  <section class="slide slide-step">
+    <div class="brand-mark"><span class="dot"></span> CUMPLO <span class="empresa-b">EMPRESA B</span></div>
+    <div class="slide-tag"><span class="num">06</span> / PASO 3 DE 5</div>
+    <div class="step-top fade-up"><span class="step-eyebrow">PASO 03</span><span class="step-tool">ManyChat · Recopilación de datos</span></div>
+    <h3 class="step-title fade-up">El correo: el activo que realmente importa.</h3>
+    <div class="step-grid">
+      <div class="shot-frame fade-up">
+        <div class="shot-frame__bar"><i></i><i></i><i></i><span>ManyChat · Nodo captura correo</span></div>
+        <img src="manychat-2.png" alt="Nodo de recopilación de datos en ManyChat configurado como Correo Electrónico, guardado en el campo de sistema">
+      </div>
+      <div class="step-side fade-up">
+        <ul class="step-bullets">
+          <li>Bloque <strong>Recopilación de datos</strong> tipo <strong>Correo Electrónico</strong>: valida el email y lo guarda en el campo de sistema.</li>
+          <li>Al capturarlo, se asigna la etiqueta <strong>“Campaña Cumplo”</strong> — el gatillo de toda la integración.</li>
+          <li>El <strong>nombre</strong> llega automático desde el perfil de Instagram.</li>
+        </ul>
+        <div class="step-result amber">
+          <span class="lbl">El dato que vale</span>
+          <span class="txt">Email capturado = permiso explícito para comunicar. Vale más que 1.000 impresiones pagadas.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 7 · PASO 4 · ZAPIER ============ -->
+  <section class="slide slide-step">
+    <div class="brand-mark"><span class="dot"></span> CUMPLO <span class="empresa-b">EMPRESA B</span></div>
+    <div class="slide-tag"><span class="num">07</span> / PASO 4 DE 5</div>
+    <div class="step-top fade-up"><span class="step-eyebrow">PASO 04</span><span class="step-tool">Zapier</span></div>
+    <h3 class="step-title fade-up">Zapier conecta los mundos. Sin fricción.</h3>
+    <div class="step-grid">
+      <div class="shot-frame fade-up">
+        <div class="shot-frame__bar"><i></i><i></i><i></i><span>Zapier · FLUJO CUMPLO</span></div>
+        <img src="zapier-flujo.png" alt="Zap: trigger New Tagged User de ManyChat conectado a la acción Add or Update Contact de Brevo, mapeando email y nombre">
+      </div>
+      <div class="step-side fade-up">
+        <ul class="step-bullets">
+          <li><strong>Trigger:</strong> “New Tagged User” — se activa cuando el contacto recibe la etiqueta Campaña Cumplo.</li>
+          <li><strong>Acción:</strong> Brevo “Add / Update Contact”, mapeando <strong>Email + FIRSTNAME + LASTNAME</strong>.</li>
+          <li>Se agrega a la lista <strong>“Campaña inv 1 cumplo”</strong> — segmentado desde el origen.</li>
+        </ul>
+        <div class="step-result">
+          <span class="lbl">Resultado</span>
+          <span class="txt">El puente automático: lo que se capturó en ManyChat viaja al CRM sin que nadie copie y pegue nada.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 8 · PASO 5 · BREVO ============ -->
+  <section class="slide slide-step">
+    <div class="brand-mark"><span class="dot"></span> CUMPLO <span class="empresa-b">EMPRESA B</span></div>
+    <div class="slide-tag"><span class="num">08</span> / PASO 5 DE 5</div>
+    <div class="step-top fade-up"><span class="step-eyebrow">PASO 05</span><span class="step-tool">Brevo · CRM</span></div>
+    <h3 class="step-title fade-up">El contacto ya vive en el CRM. Listo para nutrir.</h3>
+    <div class="step-grid wide">
+      <div class="shot-frame fade-up">
+        <div class="shot-frame__bar"><i></i><i></i><i></i><span>Brevo · Lista “Campaña inv 1 cumplo”</span></div>
+        <img src="brevo-crm.png" alt="Lista en Brevo con el contacto Andrea Flores Rodriguez poblado, suscrito por email y con fecha de creación">
+      </div>
+      <div class="step-side fade-up">
+        <ul class="step-bullets">
+          <li>El contacto entra <strong>solo</strong>, con email, nombre y suscripción confirmada.</li>
+          <li>Queda en una lista segmentada, lista para <strong>secuencias de email marketing</strong>.</li>
+          <li>Caso real demo: <strong>Andrea Flores Rodríguez</strong> recorrió todo el flujo de punta a punta.</li>
+        </ul>
+        <div class="step-result">
+          <span class="lbl">Cierre del círculo</span>
+          <span class="txt">Andrea ya está en la base. Ahora empieza el nurturing — el inbound se vuelve relación.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 9 · CIERRE ============ -->
+  <section class="slide slide-close">
+    <div class="cover-overline fade-up">POR QUÉ ESTO ES INBOUND · Y QUÉ SIGUE</div>
+    <h2 class="fade-up">Del comentario al CRM:<br>inbound que se puede <span class="accent">medir</span>.</h2>
+    <div class="close-flywheel fade-up">
+      <div class="fw-step"><div class="n">ATRAER</div><h4>El contenido hace el trabajo</h4><p>La gráfica + la guía atraen interesados reales que levantan la mano solos.</p></div>
+      <div class="fw-step"><div class="n">CONVERTIR</div><h4>El correo, con permiso</h4><p>Captura automatizada de un dato propio — no alquilado a una plataforma de ads.</p></div>
+      <div class="fw-step next"><div class="n">NUTRIR →</div><h4>Email marketing (próxima fase)</h4><p>La base en Brevo habilita secuencias que empujan al lead a su 1ª inversión.</p></div>
+    </div>
+    <div class="close-line fade-up"><strong>Instagram → ManyChat → Zapier → Brevo.</strong> &nbsp;Automático. Escalable. Medible. Costo marginal ~$0.</div>
+  </section>
+
+</div>
+
+<div class="nav-controls">
+  <button class="nav-btn" id="prevBtn" aria-label="Anterior">←</button>
+  <span class="nav-indicator"><span class="current" id="currentSlide">1</span> / <span id="totalSlides">9</span></span>
+  <button class="nav-btn" id="nextBtn" aria-label="Siguiente">→</button>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+  let current = 0;
+  document.getElementById('totalSlides').textContent = total;
+
+  function animateSlide(slide) {
+    const els = slide.querySelectorAll('.fade-up, .scale-in');
+    els.forEach(el => {
+      el.style.transition = 'none';
+      el.style.opacity = '0';
+      el.style.transform = el.classList.contains('scale-in') ? 'scale(0.95)' : 'translateY(34px)';
+    });
+    els.forEach((el, i) => {
+      setTimeout(() => {
+        el.style.transition = 'opacity 0.7s var(--ease-out, cubic-bezier(0.16,1,0.3,1)), transform 0.7s cubic-bezier(0.16,1,0.3,1)';
+        el.style.opacity = '1';
+        el.style.transform = 'none';
+      }, 70 + i * 65);
+    });
+  }
+
+  function go(idx) {
+    if (idx < 0 || idx >= total) return;
+    slides[current].classList.remove('active');
+    current = idx;
+    slides[current].classList.add('active');
+    document.getElementById('currentSlide').textContent = current + 1;
+    document.getElementById('progressBar').style.width = ((current + 1) / total * 100) + '%';
+    animateSlide(slides[current]);
+  }
+
+  document.getElementById('nextBtn').addEventListener('click', () => go(current + 1));
+  document.getElementById('prevBtn').addEventListener('click', () => go(current - 1));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); go(current + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(current - 1); }
+    if (e.key === 'Home') go(0);
+    if (e.key === 'End') go(total - 1);
+  });
+
+  document.getElementById('progressBar').style.width = (1 / total * 100) + '%';
+  animateSlide(slides[0]);
+</script>
+</body>
+</html>
